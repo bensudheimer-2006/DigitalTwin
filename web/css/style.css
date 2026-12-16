@@ -1,0 +1,1639 @@
+/* ==========================================================================
+   Digital Twin – Messroboter | Minimalistisches Apple-Design (web/css/style.css)
+   Full-Viewport Bento-Grid (100vw × 100dvh ohne vertikales Ausufern der Seite):
+   - Nutzt die gesamte Fensterbreite und Fensterhöhe
+   - Listen & Tabellen (Messzyklen, MQTT-Log, Bestellungen) scrollen intern,
+     sodass die Seite bei neuen Einträgen niemals vertikal länger wird.
+   ========================================================================== */
+
+:root {
+  --bg-page: #f5f5f7;
+  --bg-card: #ffffff;
+  --bg-subtle: #f5f5f7;
+  --bg-muted: #e8e8ed;
+  --bg-glass: rgba(255, 255, 255, 0.82);
+  --border-color: rgba(0, 0, 0, 0.07);
+  --border-strong: rgba(0, 0, 0, 0.14);
+
+  --text-main: #1d1d1f;
+  --text-secondary: #515154;
+  --text-muted: #86868b;
+
+  --accent-neutral: #1d1d1f;
+  --accent-neutral-hover: #333336;
+
+  /* Sparsame semantische Systemfarben im Apple-Stil */
+  --ok-fg: #1d7a34;
+  --ok-bg: rgba(52, 199, 89, 0.13);
+  --ok-border: rgba(52, 199, 89, 0.32);
+  --ok-dot: #34c759;
+
+  --warn-fg: #b25000;
+  --warn-bg: rgba(255, 159, 10, 0.14);
+  --warn-border: rgba(255, 159, 10, 0.36);
+  --warn-dot: #ff9f0a;
+
+  --alarm-fg: #d70015;
+  --alarm-bg: rgba(255, 59, 48, 0.11);
+  --alarm-border: rgba(255, 59, 48, 0.32);
+  --alarm-dot: #ff3b30;
+
+  --radius-xs: 8px;
+  --radius-sm: 11px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-pill: 980px;
+
+  --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.035), 0 1px 2px rgba(0, 0, 0, 0.02);
+  --shadow-card-hover: 0 8px 26px rgba(0, 0, 0, 0.055), 0 1px 3px rgba(0, 0, 0, 0.03);
+  --shadow-pill: 0 2px 6px rgba(0, 0, 0, 0.08), 0 0 1px rgba(0, 0, 0, 0.06);
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-mono: "SF Mono", "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-page);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 1.42;
+  letter-spacing: -0.011em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Dezente Scrollbars im macOS-Stil für interne Listen */
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.15);
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.28);
+}
+
+/* ==========================================================================
+   Kopfzeile (Frosted Glass Header – feste Höhe, schrumpft nicht)
+   ========================================================================== */
+.app-header {
+  flex-shrink: 0;
+  z-index: 40;
+  background: var(--bg-glass);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid var(--border-color);
+  padding: 10px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: linear-gradient(145deg, #2c2c2e, #1d1d1f);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+}
+
+.brand-icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+.header-title-group h1 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text-main);
+  letter-spacing: -0.024em;
+  line-height: 1.15;
+}
+
+.header-subtitle {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.broker-url-pill {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  background: rgba(0, 0, 0, 0.045);
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  color: var(--text-secondary);
+}
+
+.header-status-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Statuslämpchen: Broker, Twin, Pico */
+.status-lamps {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--bg-subtle);
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-color);
+}
+
+.status-lamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-card);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition: all 0.2s ease;
+}
+
+.lamp-dot {
+  width: 7.5px;
+  height: 7.5px;
+  border-radius: 50%;
+  background: #c7c7cc;
+  display: inline-block;
+  transition: background-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.status-lamp.is-online .lamp-dot {
+  background: var(--ok-dot);
+  box-shadow: 0 0 0 3px rgba(52, 199, 89, 0.22);
+}
+
+.status-lamp.is-offline .lamp-dot {
+  background: var(--alarm-dot);
+}
+
+.status-lamp.is-connecting .lamp-dot {
+  background: var(--warn-dot);
+  animation: pulse-dot 1.4s infinite ease-in-out;
+}
+
+.lamp-state-text {
+  font-weight: 600;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.status-lamp.is-online .lamp-state-text {
+  color: var(--ok-fg);
+}
+
+.status-lamp.is-offline .lamp-state-text {
+  color: var(--alarm-fg);
+}
+
+/* Modus-Anzeige in der Kopfzeile */
+.mode-indicator {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 5px 3px 11px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-color);
+  background: var(--bg-subtle);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.mode-badge {
+  padding: 3px 11px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  background: var(--bg-card);
+  color: var(--text-main);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.mode-badge.mode-betrieb {
+  background: var(--ok-bg);
+  color: var(--ok-fg);
+}
+
+.mode-badge.mode-pause {
+  background: rgba(0, 0, 0, 0.06);
+  color: var(--text-secondary);
+}
+
+.mode-badge.mode-warnung {
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+}
+
+.mode-badge.mode-alarm_halt {
+  background: var(--alarm-dot);
+  color: #ffffff;
+  animation: pulse-alarm-badge 1.1s infinite alternate ease-in-out;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ==========================================================================
+   Großes Rotes Alarm-Banner (Abschnitt 10.2 – kompakt & flex-shrink: 0)
+   ========================================================================== */
+.alarm-banner {
+  flex-shrink: 0;
+  margin: 10px 16px 0 16px;
+  padding: 10px 18px;
+  background: #fff2f1;
+  border: 1px solid rgba(255, 59, 48, 0.35);
+  border-radius: var(--radius-md);
+  color: var(--alarm-fg);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: 0 6px 20px rgba(255, 59, 48, 0.12);
+  animation: alarm-border-pulse 1.4s infinite alternate ease-in-out;
+}
+
+.alarm-banner[hidden] {
+  display: none !important;
+}
+
+.alarm-banner-content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.alarm-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--alarm-dot);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 3px 10px rgba(255, 59, 48, 0.28);
+}
+
+.alarm-banner-text {
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: #1d1d1f;
+  line-height: 1.25;
+}
+
+.alarm-banner-sub {
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--alarm-fg);
+  margin-top: 1px;
+}
+
+.alarm-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ==========================================================================
+   Haupt-Grid: Füllt 100% der verbleibenden Fenstergröße ohne Überlauf
+   ========================================================================== */
+.dashboard-main {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 10px 14px 12px 14px;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 56fr) minmax(0, 44fr);
+  gap: 12px;
+}
+
+.card {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.card:hover {
+  box-shadow: var(--shadow-card-hover);
+}
+
+.card-viewport {
+  grid-column: span 5;
+}
+
+.card-messung {
+  grid-column: span 3;
+}
+
+.card-temperaturen {
+  grid-column: span 4;
+}
+
+.card-steuerung {
+  grid-column: span 4;
+}
+
+.card-ersatzteile {
+  grid-column: span 4;
+}
+
+.card-mqtt {
+  grid-column: span 4;
+}
+
+.card-ersatzteile.is-alarm-highlighted {
+  border-color: rgba(255, 59, 48, 0.55);
+  box-shadow: 0 8px 28px rgba(255, 59, 48, 0.12);
+}
+
+/* ==========================================================================
+   Kachel „3D Digital Twin“ (3D-Viewport & Pill-Kamerasteuerung oben rechts)
+   ========================================================================== */
+.viewport-body {
+  padding: 0 !important;
+  position: relative;
+  background: #f5f5f7;
+}
+
+.viewport-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 220px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 38%, #ffffff 0%, #f5f5f7 68%, #ebebf0 100%);
+}
+
+/* Pill-Shaped Kamera-Buttons oben rechts im Viewport */
+.viewport-cam-pills {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 12;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: saturate(180%) blur(18px);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.cam-pill-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: all 0.18s cubic-bezier(0.25, 0.1, 0.25, 1);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.cam-pill-btn:hover {
+  color: var(--text-main);
+  background: rgba(0, 0, 0, 0.045);
+}
+
+.cam-pill-btn:active {
+  transform: scale(0.97);
+}
+
+.cam-pill-btn.is-active {
+  background: var(--accent-neutral);
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+}
+
+/* Dezentes Status-Overlay unten links im Viewport */
+.viewport-hud-overlay {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 12;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: saturate(180%) blur(16px);
+  -webkit-backdrop-filter: saturate(180%) blur(16px);
+  border: 1px solid rgba(0, 0, 0, 0.07);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+.hud-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ok-dot);
+  box-shadow: 0 0 0 3px rgba(52, 199, 89, 0.2);
+  flex-shrink: 0;
+}
+
+.hud-live-dot.is-warn {
+  background: var(--warn-dot);
+  box-shadow: 0 0 0 3px rgba(255, 159, 10, 0.22);
+}
+
+.hud-live-dot.is-alarm {
+  background: var(--alarm-dot);
+  box-shadow: 0 0 0 3px rgba(255, 59, 48, 0.25);
+}
+
+.hud-status-text {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.hud-divider {
+  color: var(--text-muted);
+}
+
+.hud-cam-text {
+  color: var(--text-muted);
+}
+
+.card-header {
+  flex-shrink: 0;
+  padding: 11px 16px 9px 16px;
+  background: transparent;
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.card-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text-main);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.card-subtitle-tag {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+  background: var(--bg-subtle);
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+.card-body {
+  flex: 1;
+  min-height: 0;
+  padding: 12px 16px 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+}
+
+/* ==========================================================================
+   Buttons & Steuerelemente (Apple Pill-Buttons & Segmented Controls)
+   ========================================================================== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 14px;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--text-main);
+  cursor: pointer;
+  transition: all 0.18s cubic-bezier(0.25, 0.1, 0.25, 1);
+  user-select: none;
+  white-space: nowrap;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--bg-subtle);
+  border-color: rgba(0, 0, 0, 0.22);
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--accent-neutral);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-neutral-hover);
+  border-color: transparent;
+}
+
+.btn-ok {
+  background: var(--ok-dot);
+  color: #ffffff;
+  border-color: transparent;
+  font-weight: 600;
+}
+
+.btn-ok:hover:not(:disabled) {
+  background: #2db34f;
+  border-color: transparent;
+}
+
+.btn-warn {
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+  border-color: transparent;
+  font-weight: 600;
+}
+
+.btn-warn:hover:not(:disabled) {
+  background: rgba(255, 159, 10, 0.22);
+}
+
+.btn-danger {
+  background: var(--alarm-dot);
+  color: #ffffff;
+  border-color: transparent;
+  font-weight: 600;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: #e03025;
+}
+
+.btn-danger-outline {
+  background: var(--alarm-bg);
+  color: var(--alarm-fg);
+  border-color: transparent;
+  font-weight: 500;
+}
+
+.btn-danger-outline:hover:not(:disabled) {
+  background: rgba(255, 59, 48, 0.18);
+  border-color: transparent;
+}
+
+.btn-sm {
+  padding: 4px 11px;
+  font-size: 11.5px;
+}
+
+.btn-active-demo {
+  background: var(--ok-bg);
+  color: var(--ok-fg);
+  border-color: var(--ok-border);
+  font-weight: 600;
+}
+
+/* Custom Range Slider im Apple iOS/macOS Stil */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 5px;
+  background: #e5e5ea;
+  border-radius: 999px;
+  outline: none;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 0.5px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2), 0 0 1px rgba(0, 0, 0, 0.1);
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+input[type="range"]::-webkit-slider-thumb:hover {
+  transform: scale(1.08);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.24);
+}
+
+/* ==========================================================================
+   Kachel „Messung“ (mit intern scrollender Historientabelle)
+   ========================================================================== */
+.messung-top-row {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 7px 10px;
+  background: var(--bg-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.messung-counters {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.counter-pill {
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg-card);
+}
+
+.counter-pill.counter-io {
+  background: var(--ok-bg);
+  color: var(--ok-fg);
+}
+
+.counter-pill.counter-nio {
+  background: var(--alarm-bg);
+  color: var(--alarm-fg);
+}
+
+.ergebnis-badge {
+  padding: 3px 11px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  background: var(--bg-muted);
+  color: var(--text-secondary);
+}
+
+.ergebnis-badge.is-io {
+  background: var(--ok-bg);
+  color: var(--ok-fg);
+}
+
+.ergebnis-badge.is-nio {
+  background: var(--alarm-bg);
+  color: var(--alarm-fg);
+}
+
+.messung-grid {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.mess-item {
+  padding: 5px 8px;
+  border-radius: var(--radius-xs);
+  background: var(--bg-subtle);
+  border: 1px solid transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.mess-item.is-out-of-tol {
+  border-color: var(--alarm-border);
+  background: var(--alarm-bg);
+}
+
+.mess-label {
+  font-size: 10px;
+  color: var(--text-muted);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mess-value {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text-main);
+}
+
+.mess-diff {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mess-item.is-out-of-tol .mess-diff {
+  color: var(--alarm-fg);
+  font-weight: 600;
+}
+
+.eckpunkte-bar {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 8px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  background: var(--bg-subtle);
+  border-radius: var(--radius-xs);
+  padding: 5px 8px;
+  color: var(--text-secondary);
+}
+
+.eckpunkt-cell {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.eckpunkt-cell strong {
+  color: var(--text-main);
+  font-weight: 600;
+}
+
+/* Historien-Sektion füllt exakt den verbleibenden Platz der Messungs-Kachel */
+.messung-history-section {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.messung-history-title {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 5px;
+}
+
+.table-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: auto;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-xs);
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.data-table th,
+.data-table td {
+  padding: 5px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--border-color);
+  white-space: nowrap;
+}
+
+.data-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg-subtle);
+  font-weight: 600;
+  color: var(--text-muted);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.data-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.data-table tbody tr:hover {
+  background: rgba(0, 0, 0, 0.02);
+}
+
+.mono-cell {
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.mini-tag {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.mini-tag.tag-io {
+  background: var(--ok-bg);
+  color: var(--ok-fg);
+}
+
+.mini-tag.tag-nio {
+  background: var(--alarm-bg);
+  color: var(--alarm-fg);
+}
+
+/* ==========================================================================
+   Kachel „Temperaturen“ (2×2 Grid passt sich dynamisch der Kachelhöhe an)
+   ========================================================================== */
+.joints-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.joint-card {
+  min-height: 0;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: all 0.25s ease;
+}
+
+.joint-card.state-warn {
+  border-color: var(--warn-border);
+  background: #fffcf5;
+}
+
+.joint-card.state-alarm {
+  border-color: rgba(255, 59, 48, 0.45);
+  background: #fff5f5;
+  box-shadow: 0 4px 16px rgba(255, 59, 48, 0.1);
+}
+
+.joint-header {
+  flex-shrink: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.joint-title-wrap {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.joint-title {
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: -0.015em;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.joint-norm-hint {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.joint-right-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.source-badge {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: rgba(0, 0, 0, 0.05);
+  color: var(--text-secondary);
+}
+
+.source-badge.source-pico {
+  background: var(--ok-bg);
+  color: var(--ok-fg);
+}
+
+.joint-temp-value {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--text-main);
+  min-width: 74px;
+  text-align: right;
+}
+
+.joint-card.state-warn .joint-temp-value {
+  color: var(--warn-fg);
+}
+
+.joint-card.state-alarm .joint-temp-value {
+  color: var(--alarm-fg);
+}
+
+.joint-chart-wrap {
+  flex: 1;
+  min-height: 44px;
+  position: relative;
+  background: var(--bg-card);
+  border: 1px solid rgba(0, 0, 0, 0.05);
+  border-radius: var(--radius-xs);
+  overflow: hidden;
+}
+
+.joint-chart-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.joint-controls {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.joint-slider-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.joint-slider-wrap input[type="range"] {
+  flex: 1;
+  min-width: 0;
+}
+
+.slider-readout {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+  min-width: 38px;
+  text-align: right;
+}
+
+/* ==========================================================================
+   Kachel „Steuerung“ (Abschnitt 10.1 & 9.5)
+   ========================================================================== */
+.card-steuerung .card-body {
+  overflow-y: auto;
+}
+
+.control-buttons-grid {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.speed-control-box {
+  flex-shrink: 0;
+  padding: 10px 12px;
+  background: var(--bg-subtle);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.speed-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.speed-value-badge {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  font-size: 11.5px;
+  background: var(--bg-card);
+  padding: 1px 9px;
+  border-radius: var(--radius-pill);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.speed-presets {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.hysterese-box {
+  flex-shrink: 0;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hysterese-box.is-locked {
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+}
+
+.hysterese-box.is-ready {
+  background: var(--ok-bg);
+  color: var(--ok-fg);
+}
+
+.position-info-box {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: var(--bg-subtle);
+  border-radius: var(--radius-xs);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+/* ==========================================================================
+   Kachel „Ersatzteil-Panel“ (kompakt & intern scrollbar bei Bestellungen)
+   ========================================================================== */
+.card-ersatzteile .card-body {
+  overflow-y: auto;
+}
+
+.ersatzteil-selector-tabs {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  background: var(--bg-subtle);
+  padding: 3px;
+  border-radius: var(--radius-xs);
+}
+
+.et-tab-btn {
+  padding: 5px 6px;
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 500;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.et-tab-btn:hover {
+  color: var(--text-main);
+}
+
+.et-tab-btn.is-active {
+  background: var(--bg-card);
+  color: var(--text-main);
+  font-weight: 600;
+  box-shadow: var(--shadow-pill);
+}
+
+.et-tab-btn.has-alarm {
+  color: var(--alarm-fg);
+  font-weight: 600;
+}
+
+.et-tab-btn.has-alarm.is-active {
+  background: var(--alarm-dot);
+  color: #ffffff;
+}
+
+.ersatzteil-detail-card {
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  padding: 10px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.et-detail-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+  font-size: 12px;
+}
+
+.et-detail-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.et-label {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.et-val {
+  font-weight: 600;
+  color: var(--text-main);
+  text-align: right;
+}
+
+.stock-ampel {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.stock-ampel.stock-ok {
+  background: var(--ok-bg);
+  color: var(--ok-fg);
+}
+
+.stock-ampel.stock-low {
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+}
+
+.stock-ampel.stock-empty {
+  background: var(--alarm-bg);
+  color: var(--alarm-fg);
+}
+
+.order-confirmation-banner {
+  flex-shrink: 0;
+  padding: 7px 11px;
+  border-radius: var(--radius-xs);
+  background: var(--ok-bg);
+  color: var(--ok-fg);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.order-history-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.order-history-wrap[hidden] {
+  display: none !important;
+}
+
+.order-history-title {
+  flex-shrink: 0;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 3px;
+}
+
+.order-history-list {
+  flex: 1;
+  min-height: 0;
+  max-height: 60px;
+  overflow-y: auto;
+  font-size: 10.5px;
+  font-family: var(--font-mono);
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+/* ==========================================================================
+   Kachel „MQTT-Nachrichten“ (intern scrollende Liste ohne Höhenwachstum)
+   ========================================================================== */
+.mqtt-filter-bar {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.mqtt-filter-input {
+  flex: 1;
+  min-width: 130px;
+  padding: 6px 11px;
+  border: 1px solid transparent;
+  background: var(--bg-subtle);
+  border-radius: var(--radius-xs);
+  font-size: 11.5px;
+  font-family: var(--font-sans);
+  color: var(--text-main);
+  transition: all 0.15s ease;
+}
+
+.mqtt-filter-input:focus {
+  outline: none;
+  background: var(--bg-card);
+  border-color: rgba(0, 0, 0, 0.2);
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.04);
+}
+
+.mqtt-chip-row {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.filter-chip {
+  padding: 3px 9px;
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 500;
+  border-radius: var(--radius-pill);
+  border: none;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.filter-chip:hover {
+  background: var(--bg-muted);
+  color: var(--text-main);
+}
+
+.filter-chip.is-active {
+  background: var(--accent-neutral);
+  color: #ffffff;
+}
+
+.mqtt-log-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  border-radius: var(--radius-xs);
+  background: var(--bg-subtle);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  padding: 2px 0;
+}
+
+.mqtt-log-entry {
+  padding: 5px 8px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+  display: grid;
+  grid-template-columns: 68px 30px minmax(105px, 1fr) 1.3fr;
+  gap: 6px;
+  align-items: baseline;
+}
+
+.mqtt-log-entry:last-child {
+  border-bottom: none;
+}
+
+.mqtt-log-entry:hover {
+  background: rgba(0, 0, 0, 0.03);
+}
+
+.mqtt-log-time {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.mqtt-log-dir {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 1px 4px;
+  border-radius: 4px;
+  text-align: center;
+}
+
+.mqtt-log-dir.dir-rx {
+  background: rgba(0, 0, 0, 0.06);
+  color: var(--text-secondary);
+}
+
+.mqtt-log-dir.dir-tx {
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+}
+
+.mqtt-log-topic {
+  font-weight: 600;
+  color: var(--text-main);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mqtt-log-payload {
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   Modal-Dialog für Nachbestellung (macOS Sheet / Dialog Stil)
+   ========================================================================== */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(0, 0, 0, 0.32);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.modal-backdrop[hidden] {
+  display: none !important;
+}
+
+.modal-dialog {
+  width: 100%;
+  max-width: 480px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.16), 0 2px 6px rgba(0, 0, 0, 0.06);
+  overflow: hidden;
+}
+
+.modal-header {
+  padding: 16px 20px 12px 20px;
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.modal-header h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.modal-body {
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.form-field label {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.form-field input,
+.form-field textarea {
+  padding: 8px 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  color: var(--text-main);
+  background: var(--bg-card);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.form-field input:focus,
+.form-field textarea:focus {
+  outline: none;
+  border-color: var(--text-main);
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.06);
+}
+
+.form-field input[readonly] {
+  background: var(--bg-subtle);
+  border-color: transparent;
+  color: var(--text-secondary);
+}
+
+.modal-footer {
+  padding: 12px 20px 16px 20px;
+  background: var(--bg-subtle);
+  border-top: 1px solid var(--border-color);
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ==========================================================================
+   Animationen & Responsive Breakpoints (Smartphone / kleine Bildschirme)
+   ========================================================================== */
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes pulse-alarm-badge {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.78;
+  }
+}
+
+@keyframes alarm-border-pulse {
+  from {
+    box-shadow: 0 6px 20px rgba(255, 59, 48, 0.12);
+  }
+  to {
+    box-shadow: 0 10px 28px rgba(255, 59, 48, 0.22);
+  }
+}
+
+@media (max-width: 1024px) {
+  html,
+  body {
+    height: auto;
+    max-height: none;
+    overflow-y: auto;
+  }
+  .dashboard-main {
+    grid-template-rows: none;
+  }
+  .card-viewport,
+  .card-messung,
+  .card-temperaturen,
+  .card-steuerung,
+  .card-ersatzteile,
+  .card-mqtt {
+    grid-column: span 12;
+    height: auto;
+  }
+  .viewport-stage {
+    height: 360px;
+  }
+  .table-scroll {
+    max-height: 220px;
+  }
+  .mqtt-log-list {
+    max-height: 260px;
+  }
+}
+
+@media (max-width: 640px) {
+  .app-header {
+    padding: 10px 12px;
+  }
+  .dashboard-main {
+    padding: 12px;
+  }
+  .joints-grid {
+    grid-template-columns: 1fr;
+    grid-template-rows: none;
+  }
+  .messung-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .eckpunkte-bar {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .control-buttons-grid {
+    grid-template-columns: 1fr;
+  }
+}

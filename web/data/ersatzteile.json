@@ -1,0 +1,42 @@
+[
+  {
+    "gelenk": 1,
+    "bezeichnung": "Servomotor Basis",
+    "modell": "SM-400 (Demo)",
+    "artikelnr": "ET-1001",
+    "preis_eur": 489.00,
+    "lager": 3,
+    "lieferzeit_tage": 2,
+    "abteilung": "Einkauf / Instandhaltung"
+  },
+  {
+    "gelenk": 2,
+    "bezeichnung": "Servomotor Schulter",
+    "modell": "SM-300 (Demo)",
+    "artikelnr": "ET-1002",
+    "preis_eur": 412.00,
+    "lager": 1,
+    "lieferzeit_tage": 3,
+    "abteilung": "Einkauf / Instandhaltung"
+  },
+  {
+    "gelenk": 3,
+    "bezeichnung": "Servomotor Ellbogen",
+    "modell": "SM-200 (Demo)",
+    "artikelnr": "ET-1003",
+    "preis_eur": 335.00,
+    "lager": 0,
+    "lieferzeit_tage": 7,
+    "abteilung": "Einkauf / Instandhaltung"
+  },
+  {
+    "gelenk": 4,
+    "bezeichnung": "Servomotor Handgelenk",
+    "modell": "SM-100 (Demo)",
+    "artikelnr": "ET-1004",
+    "preis_eur": 259.00,
+    "lager": 2,
+    "lieferzeit_tage": 2,
+    "abteilung": "Einkauf / Instandhaltung"
+  }
+]

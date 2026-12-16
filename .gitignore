@@ -1,0 +1,18 @@
+# Nur die Webseite (web/) und der Broker/Webserver (broker/) gehören ins Repo.
+# Alles andere bleibt lokal: Pico-Code mit WLAN-Zugangsdaten, Blender-Dateien,
+# Datenblatt und Übergabebericht.
+/*
+!/.gitignore
+!/README.md
+!/web/
+!/broker/
+!/docs/
+
+# Sicherheitshalber, falls doch etwas davon in web/ oder broker/ landet
+__pycache__/
+*.pyc
+*.blend1
+config.py
+.DS_Store
+Thumbs.db
+desktop.ini

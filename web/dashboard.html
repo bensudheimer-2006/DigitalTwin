@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Digital Twin – Messroboter | Dashboard</title>
+  <link rel="stylesheet" href="./css/style.css?v=3" />
+</head>
+<body>
+  <!-- ====================================================================
+       Kopfzeile (Frosted Glass Header im Apple-Stil, Abschnitt 10.1)
+       ==================================================================== -->
+  <header class="app-header">
+    <div class="header-brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+          <circle cx="12" cy="12" r="4"/>
+        </svg>
+      </div>
+      <div class="header-title-group">
+        <h1>Digital Twin – Messroboter</h1>
+        <div class="header-subtitle">
+          <span>Industrie 4.0 · Predictive Maintenance</span>
+          <span class="broker-url-pill" id="broker-url-display">ws://localhost:9001</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="header-status-bar">
+      <!-- Statuslämpchen: Broker, Twin, Pico -->
+      <div class="status-lamps" role="region" aria-label="Verbindungsstatus">
+        <div class="status-lamp is-offline" id="lamp-broker" title="MQTT-Broker Verbindung (WebSocket)">
+          <span class="lamp-dot"></span>
+          <span>Broker</span>
+          <span class="lamp-state-text" id="lamp-broker-text">offline</span>
+        </div>
+        <div class="status-lamp is-offline" id="lamp-twin" title="Topic: roboter/twin/status (Last Will)">
+          <span class="lamp-dot"></span>
+          <span>Twin</span>
+          <span class="lamp-state-text" id="lamp-twin-text">offline</span>
+        </div>
+        <div class="status-lamp is-offline" id="lamp-pico" title="Topic: roboter/pico/status (Last Will)">
+          <span class="lamp-dot"></span>
+          <span>Pico</span>
+          <span class="lamp-state-text" id="lamp-pico-text">offline</span>
+        </div>
+      </div>
+
+      <!-- Aktueller Modus -->
+      <div class="mode-indicator">
+        <span>Modus</span>
+        <span class="mode-badge mode-betrieb" id="header-mode-badge">betrieb</span>
+      </div>
+
+      <!-- Zusatzaktionen: Signalton & Demo-Simulator -->
+      <div class="header-actions">
+        <button type="button" class="btn btn-sm" id="btn-toggle-audio" title="Signalton bei Alarm ein-/ausschalten">
+          Ton: An
+        </button>
+        <button type="button" class="btn btn-sm" id="btn-toggle-demo" title="Lokalen Demo-Simulator ohne Broker/Twin starten oder stoppen">
+          Demo-Simulator
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ====================================================================
+       Großes Rotes Alarm-Banner (Abschnitt 10.2)
+       ==================================================================== -->
+  <section class="alarm-banner" id="alarm-banner" role="alert" hidden>
+    <div class="alarm-banner-content">
+      <div class="alarm-icon" aria-hidden="true">!</div>
+      <div>
+        <div class="alarm-banner-text" id="alarm-banner-text">
+          Achtung: Gelenk 4 hat 72,0 °C – Grenzwert 70 °C überschritten. Roboter gestoppt.
+        </div>
+        <div class="alarm-banner-sub" id="alarm-banner-sub">
+          Predictive Maintenance ausgelöst · Roboter in Parkposition (Modus: alarm_halt). Neustart erst nach Quittierung und Abkühlung unter 60 °C.
+        </div>
+      </div>
+    </div>
+    <div class="alarm-banner-actions">
+      <button type="button" class="btn btn-danger" id="btn-banner-ack">
+        Alarm quittieren
+      </button>
+      <button type="button" class="btn" id="btn-banner-order">
+        Ersatzteil nachbestellen
+      </button>
+    </div>
+  </section>
+
+  <!-- ====================================================================
+       Hauptbereich (Full-Viewport Bento-Grid mit 6 Kacheln)
+       ==================================================================== -->
+  <main class="dashboard-main">
+    <!-- 1. Kachel „3D Digital Twin“ (Interaktiver 3D-Viewport mit Kamera-Pills) -->
+    <section class="card card-viewport" aria-labelledby="title-viewport">
+      <div class="card-header">
+        <h2 class="card-title" id="title-viewport">
+          <span>3D Digital Twin</span>
+        </h2>
+        <div style="display: flex; align-items: center; gap: 6px;">
+          <span class="card-subtitle-tag" id="viewport-canvas-tag">Leinwand: 640 × 410 mm</span>
+        </div>
+      </div>
+      <div class="card-body viewport-body">
+        <div class="viewport-stage" id="twin-viewport-container">
+          <!-- Oben rechts: Pill-Shaped Kamera-Umschalter (Spezifikation 1–3) -->
+          <div class="viewport-cam-pills" role="group" aria-label="Kameraposition wählen">
+            <button
+              type="button"
+              class="cam-pill-btn is-active"
+              data-cam="side"
+              title="1. Seitlich oben mit Blick auf die Tischplatte – fixiert"
+            >
+              Seitlich oben
+            </button>
+            <button
+              type="button"
+              class="cam-pill-btn"
+              data-cam="probe"
+              title="2. Direkt an der Messspitze montierte Kamera – bewegt sich fixiert mit dem Roboterarm mit"
+            >
+              Messspitze
+            </button>
+            <button
+              type="button"
+              class="cam-pill-btn"
+              data-cam="top"
+              title="3. Top-Down senkrecht auf den Tisch – fixiert"
+            >
+              Top-Down
+            </button>
+          </div>
+
+          <!-- Unten links: Dezentes Frosted-Glass Status-Overlay -->
+          <div class="viewport-hud-overlay" aria-live="polite">
+            <span class="hud-live-dot" id="viewport-hud-dot"></span>
+            <span class="hud-status-text" id="viewport-hud-status">Ziel: A · Phase: anfahren</span>
+            <span class="hud-divider">·</span>
+            <span class="hud-cam-text" id="viewport-hud-cam">Ansicht: Seitlich oben</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Kachel „Messung“ -->
+    <section class="card card-messung" aria-labelledby="title-messung">
+      <div class="card-header">
+        <h2 class="card-title" id="title-messung">Messung</h2>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span class="card-subtitle-tag" id="messung-zyklus-tag">Warte auf Messung…</span>
+          <button type="button" class="btn btn-sm" id="btn-demo-messung" title="Test-Messung (inkl. gelegentlich schiefer Leinwand) simulieren">
+            + Test-Messung
+          </button>
+        </div>
+      </div>
+      <div class="card-body">
+        <!-- Oberer Status: Sollgröße, Zähler i.O. / n.i.O., Gesamtergebnis -->
+        <div class="messung-top-row">
+          <div>
+            <div style="font-size: 11px; color: var(--text-muted); font-weight: 500; letter-spacing: 0.02em;">
+              SOLLGRÖSSE (BREITE × HÖHE)
+            </div>
+            <div style="font-size: 20px; font-weight: 600; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; margin-top: 1px;" id="messung-soll-text">
+              – × – mm
+            </div>
+            <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 1px;" id="messung-dauer-text">
+              Zyklusdauer: – s · Toleranz: ±0,50 mm
+            </div>
+          </div>
+
+          <div class="messung-counters">
+            <span class="counter-pill counter-io" title="Anzahl Zyklen in Ordnung">
+              i. O. <span id="count-io">0</span>
+            </span>
+            <span class="counter-pill counter-nio" title="Anzahl Zyklen nicht in Ordnung">
+              n. i. O. <span id="count-nio">0</span>
+            </span>
+          </div>
+
+          <div class="ergebnis-badge" id="messung-ergebnis-badge">–</div>
+        </div>
+
+        <!-- 6 gemessene Abstände (AB, BC, CD, DA, AC, BD) -->
+        <div class="messung-grid">
+          <div class="mess-item" id="mess-card-AB">
+            <span class="mess-label">AB · linke Kante</span>
+            <span class="mess-value" id="mess-val-AB">– mm</span>
+            <span class="mess-diff" id="mess-diff-AB">Δ Soll: –</span>
+          </div>
+          <div class="mess-item" id="mess-card-BC">
+            <span class="mess-label">BC · obere Kante</span>
+            <span class="mess-value" id="mess-val-BC">– mm</span>
+            <span class="mess-diff" id="mess-diff-BC">Δ Soll: –</span>
+          </div>
+          <div class="mess-item" id="mess-card-CD">
+            <span class="mess-label">CD · rechte Kante</span>
+            <span class="mess-value" id="mess-val-CD">– mm</span>
+            <span class="mess-diff" id="mess-diff-CD">Δ Soll: –</span>
+          </div>
+          <div class="mess-item" id="mess-card-DA">
+            <span class="mess-label">DA · untere Kante</span>
+            <span class="mess-value" id="mess-val-DA">– mm</span>
+            <span class="mess-diff" id="mess-diff-DA">Δ Soll: –</span>
+          </div>
+          <div class="mess-item" id="mess-card-AC">
+            <span class="mess-label">AC · Diagonale 1</span>
+            <span class="mess-value" id="mess-val-AC">– mm</span>
+            <span class="mess-diff" id="mess-diff-AC">|AB − CD|: –</span>
+          </div>
+          <div class="mess-item" id="mess-card-BD">
+            <span class="mess-label">BD · Diagonale 2</span>
+            <span class="mess-value" id="mess-val-BD">– mm</span>
+            <span class="mess-diff" id="mess-diff-BD">|AC − BD|: –</span>
+          </div>
+        </div>
+
+        <!-- Gemessene Eckpunkte A, B, C, D -->
+        <div class="eckpunkte-bar" aria-label="Gemessene Eckpunkte in Millimetern">
+          <div class="eckpunkt-cell"><strong>A</strong> <span id="punkt-A">–</span></div>
+          <div class="eckpunkt-cell"><strong>B</strong> <span id="punkt-B">–</span></div>
+          <div class="eckpunkt-cell"><strong>C</strong> <span id="punkt-C">–</span></div>
+          <div class="eckpunkt-cell"><strong>D</strong> <span id="punkt-D">–</span></div>
+        </div>
+
+        <!-- Tabelle der letzten 10 Zyklen -->
+        <div class="messung-history-section">
+          <div class="messung-history-title">
+            Letzte 10 Messzyklen
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Zyklus</th>
+                  <th>Soll (B×H)</th>
+                  <th>AB / CD</th>
+                  <th>BC / DA</th>
+                  <th>|AC−BD|</th>
+                  <th>Dauer</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="messung-history-tbody">
+                <tr>
+                  <td colspan="7" style="text-align: center; color: var(--text-muted); padding: 18px;">
+                    Noch keine Messdaten empfangen.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Kachel „Temperaturen“ -->
+    <section class="card card-temperaturen" aria-labelledby="title-temperaturen">
+      <div class="card-header">
+        <h2 class="card-title" id="title-temperaturen">Temperaturen</h2>
+        <span class="card-subtitle-tag">Warnung ≥ 60 °C · Alarm ≥ 70 °C · 60 s Verlauf</span>
+      </div>
+      <div class="card-body">
+        <div class="joints-grid" id="joints-container">
+          <!-- Wird dynamisch durch dashboard.js für Gelenk 1 bis 4 aufgebaut -->
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Kachel „Steuerung“ -->
+    <section class="card card-steuerung" aria-labelledby="title-steuerung">
+      <div class="card-header">
+        <h2 class="card-title" id="title-steuerung">Steuerung</h2>
+        <span class="card-subtitle-tag">roboter/steuerung</span>
+      </div>
+      <div class="card-body">
+        <!-- Aktuelle Position & Phase -->
+        <div class="position-info-box">
+          <span>Aktuelle Bewegung</span>
+          <strong class="mono-cell" style="color: var(--text-main);" id="robot-position-text">Ziel: – · Phase: bereit</strong>
+        </div>
+
+        <!-- Hauptbefehle: Start, Pause, Neue Leinwand -->
+        <div class="control-buttons-grid">
+          <button type="button" class="btn btn-ok" id="btn-cmd-start">
+            Start
+          </button>
+          <button type="button" class="btn" id="btn-cmd-pause">
+            Pause
+          </button>
+          <button type="button" class="btn" id="btn-cmd-canvas">
+            Neue Leinwand
+          </button>
+        </div>
+
+        <!-- Neustart-Hysterese & Begründung (Abschnitt 9.5) -->
+        <div class="hysterese-box" id="hysterese-status-box">
+          <div style="font-weight: 600;" id="hysterese-title">Betriebsbereit</div>
+          <div id="hysterese-reason">
+            Alle Gelenke unter 60 °C, kein aktiver unquittierter Alarm.
+          </div>
+        </div>
+
+        <!-- Geschwindigkeit 0,5x – 3,0x -->
+        <div class="speed-control-box">
+          <div class="speed-header">
+            <label for="slider-speed">Geschwindigkeit</label>
+            <span class="speed-value-badge" id="speed-readout">1,0×</span>
+          </div>
+          <input
+            type="range"
+            id="slider-speed"
+            min="0.5"
+            max="3.0"
+            step="0.1"
+            value="1.0"
+            style="width: 100%; cursor: pointer;"
+          />
+          <div class="speed-presets">
+            <button type="button" class="btn btn-sm speed-preset-btn" data-speed="0.5">0,5×</button>
+            <button type="button" class="btn btn-sm speed-preset-btn" data-speed="1.0">1,0×</button>
+            <button type="button" class="btn btn-sm speed-preset-btn" data-speed="2.0">2,0×</button>
+            <button type="button" class="btn btn-sm speed-preset-btn" data-speed="3.0">3,0×</button>
+          </div>
+        </div>
+
+        <!-- Alarm quittieren + Abkühl-Hilfe -->
+        <div style="display: flex; gap: 8px; margin-top: auto;">
+          <button type="button" class="btn btn-warn" id="btn-cmd-ack" style="flex: 1;">
+            Alarm quittieren
+          </button>
+          <button
+            type="button"
+            class="btn btn-sm"
+            id="btn-cool-all"
+            title="Setzt alle Gelenke zum schnellen Testen wieder auf Normaltemperatur (< 60 °C)"
+          >
+            Abkühlen (&lt; 50 °C)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Kachel „Ersatzteil-Panel“ (Abschnitte 10.3 & 10.4) -->
+    <section class="card card-ersatzteile" id="card-ersatzteile" aria-labelledby="title-ersatzteile">
+      <div class="card-header">
+        <h2 class="card-title" id="title-ersatzteile">Ersatzteil-Panel</h2>
+        <span class="card-subtitle-tag" title="Ausdrücklich fiktive Demo-Daten gemäß Datenblatt">
+          Demo-Daten
+        </span>
+      </div>
+      <div class="card-body">
+        <!-- Gelenk-Auswahl als Apple Segmented Control -->
+        <div class="ersatzteil-selector-tabs" id="et-tabs">
+          <button type="button" class="et-tab-btn" data-gelenk="1">Gelenk 1</button>
+          <button type="button" class="et-tab-btn" data-gelenk="2">Gelenk 2</button>
+          <button type="button" class="et-tab-btn" data-gelenk="3">Gelenk 3</button>
+          <button type="button" class="et-tab-btn is-active" data-gelenk="4">Gelenk 4</button>
+        </div>
+
+        <!-- Detailanzeige aus data/ersatzteile.json -->
+        <div class="ersatzteil-detail-card" id="et-detail-card">
+          <div class="et-detail-row">
+            <span class="et-label">Gelenk &amp; Bauteil</span>
+            <span class="et-val" id="et-bezeichnung">Gelenk 4 – Servomotor Handgelenk</span>
+          </div>
+          <div class="et-detail-row">
+            <span class="et-label">Motormodell</span>
+            <span class="et-val mono-cell" id="et-modell">SM-100 (Demo)</span>
+          </div>
+          <div class="et-detail-row">
+            <span class="et-label">Artikelnummer &amp; Preis</span>
+            <span class="et-val mono-cell" id="et-artikelnr-preis">ET-1004 · 259,00 €</span>
+          </div>
+          <div class="et-detail-row">
+            <span class="et-label">Lagerbestand</span>
+            <span id="et-lager-ampel" class="stock-ampel stock-ok">● 2 Stk. – vorrätig</span>
+          </div>
+          <div class="et-detail-row">
+            <span class="et-label">Lieferzeit</span>
+            <span class="et-val" id="et-lieferzeit">2 Tage</span>
+          </div>
+          <div class="et-detail-row">
+            <span class="et-label">Abteilung</span>
+            <span class="et-val" id="et-abteilung">Einkauf / Instandhaltung</span>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-primary" id="btn-open-order-modal" style="width: 100%; margin-top: auto;">
+          Nachbestellen
+        </button>
+
+        <!-- Bestätigung nach Bestellung -->
+        <div class="order-confirmation-banner" id="order-confirmation-box" hidden></div>
+
+        <!-- Liste gesendeter Demo-Bestellungen -->
+        <div class="order-history-wrap" id="order-history-wrap" hidden>
+          <div class="order-history-title">
+            Übermittelte Bestellungen (Demo):
+          </div>
+          <div class="order-history-list" id="order-history-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Kachel „MQTT-Nachrichten“ (Abschnitt 10.1) -->
+    <section class="card card-mqtt" aria-labelledby="title-mqtt">
+      <div class="card-header">
+        <h2 class="card-title" id="title-mqtt">MQTT-Nachrichten</h2>
+        <span class="card-subtitle-tag"><span id="mqtt-count-badge">0</span> / 50</span>
+      </div>
+      <div class="card-body">
+        <div class="mqtt-filter-bar">
+          <input
+            type="search"
+            class="mqtt-filter-input"
+            id="mqtt-filter-input"
+            placeholder="Topic filtern (z. B. gelenk4, alarm)…"
+            aria-label="MQTT-Nachrichten nach Topic filtern"
+          />
+          <button type="button" class="btn btn-sm" id="btn-clear-mqtt-log">Leeren</button>
+        </div>
+
+        <div class="mqtt-chip-row" role="group" aria-label="Schnellfilter nach Topic">
+          <button type="button" class="filter-chip is-active" data-filter="">Alle</button>
+          <button type="button" class="filter-chip" data-filter="temperatur">temperatur</button>
+          <button type="button" class="filter-chip" data-filter="messung">messung</button>
+          <button type="button" class="filter-chip" data-filter="alarm">alarm</button>
+          <button type="button" class="filter-chip" data-filter="steuerung">steuerung</button>
+          <button type="button" class="filter-chip" data-filter="bestellung">bestellung</button>
+          <button type="button" class="filter-chip" data-filter="status">status</button>
+        </div>
+
+        <div class="mqtt-log-list" id="mqtt-log-list" aria-live="polite">
+          <div style="padding: 20px; text-align: center; color: var(--text-muted);">
+            Warte auf MQTT-Nachrichten…
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ====================================================================
+       Modal-Dialog für simulierte Ersatzteil-Bestellung (Abschnitt 10.4)
+       ==================================================================== -->
+  <div class="modal-backdrop" id="order-modal" role="dialog" aria-modal="true" aria-labelledby="order-modal-title" hidden>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="order-modal-title">Ersatzteil nachbestellen (Demo)</h3>
+        <button type="button" class="btn btn-sm" id="btn-close-order-modal" aria-label="Schließen">✕</button>
+      </div>
+      <form id="order-form">
+        <div class="modal-body">
+          <div style="font-size: 12px; color: var(--text-secondary); background: var(--bg-subtle); padding: 10px 12px; border-radius: var(--radius-sm);">
+            Dies ist eine <strong>simulierte Nachbestellung</strong> zu Demonstrationszwecken. Es werden keine echten Bestellungen oder E-Mails ausgelöst.
+          </div>
+
+          <div class="form-field">
+            <label for="order-input-artikel">Artikel &amp; Modell</label>
+            <input type="text" id="order-input-artikel" readonly />
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 10px;">
+            <div class="form-field">
+              <label for="order-input-menge">Menge (Stück)</label>
+              <input type="number" id="order-input-menge" min="1" max="20" value="1" required />
+            </div>
+            <div class="form-field">
+              <label for="order-input-kostenstelle">Kostenstelle (Freitext)</label>
+              <input type="text" id="order-input-kostenstelle" value="KS-4020 Instandhaltung Prüfstand" required />
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="order-input-abteilung">Zuständige Abteilung</label>
+            <input type="text" id="order-input-abteilung" readonly />
+          </div>
+
+          <div class="form-field">
+            <label for="order-input-grund">Begründung</label>
+            <textarea id="order-input-grund" rows="2" required></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" id="btn-cancel-order-modal">Abbrechen</button>
+          <button type="submit" class="btn btn-primary">Absenden</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Lokale MQTT-Bibliothek (offline) + Dashboard ES-Modul -->
+  <script src="./vendor/mqtt.min.js?v=3"></script>
+  <script type="module" src="./js/dashboard.js?v=3"></script>
+</body>
+</html>
